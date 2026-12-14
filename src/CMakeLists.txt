@@ -114,6 +114,8 @@ set_target_properties("${SM_EXE_NAME}"
 
 if(EMSCRIPTEN OR EMSCRIPTEN_BUILD)
   set_target_properties("${SM_EXE_NAME}" PROPERTIES SUFFIX ".js")
+  set_property(TARGET "${SM_EXE_NAME}" APPEND_STRING PROPERTY
+               LINK_FLAGS " ${EMSCRIPTEN_LINK_FLAGS_STR}")
 endif()
 
 # Required for usage of tomcrypt and tommath.
