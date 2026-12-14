@@ -11,6 +11,9 @@ web/stepmania.*
 /stepmania.data
 
 # Headless test artifacts
+web/node_modules/
+web/test-results/
+web/playwright-report/
 gameplay-*.png
 quick-test*.png
 debug-iteration-*.png

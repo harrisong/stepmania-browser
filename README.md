@@ -75,6 +75,37 @@ The `ScriptProcessorNode` deprecation warning in the console is expected —
 that's how Emscripten's SDL2 audio backend currently dispatches the audio
 callback.
 
+### Playing on mobile
+
+The game scales to the available viewport in portrait or landscape, keeping its
+16:9 aspect ratio. Touch controls appear automatically on touch devices; use the
+**Touch** button to show or hide them manually.
+
+* Use **Start** to enter menus/select a song and **Back** to return.
+* The four pads follow the chart order: **left, down, up, right**. Press multiple
+  pads together for jumps, and keep a finger down for hold notes.
+* Rotate to landscape for a wider game view. **Fullscreen**, where supported,
+  includes both the game and the touch controls.
+* Tap a control after loading to enable audio. Keyboard controls also work.
+* Open **Songs** to select an OGG/WAV file from your device. YouTube import
+  requires the local companion server; the file picker works without it.
+
+The Pages deployment includes all HTML, CSS, and JavaScript from `web/` alongside
+the generated runtime files.
+
+### Browser UI checks
+
+```bash
+cd web
+npm ci
+npx playwright install chromium
+npm test
+```
+
+These checks cover responsive sizing, multi-touch holds/jumps, interrupted input,
+keyboard compatibility, and fullscreen. They stub the engine's keyboard listener;
+serve a built game as described above to verify actual gameplay and audio.
+
 ---
 
 Below is the upstream StepMania README, unchanged.

@@ -152,43 +152,41 @@
 
     // Create the import UI
     function createImportUI() {
-        const overlay = document.getElementById('controls-overlay');
-        if (!overlay) return;
-
-        const panel = document.createElement('div');
-        panel.id = 'youtube-import-panel';
+        const panel = document.getElementById('youtube-import-panel');
+        if (!panel) return;
         panel.innerHTML = `
             <div class="import-panel">
-                <h3>🎵 YouTube Import</h3>
-                <div class="import-row">
-                    <input type="text" id="youtube-url" placeholder="Paste YouTube URL..." />
-                    <select id="import-difficulty">
-                        <option value="Beginner">Beginner</option>
-                        <option value="Easy">Easy</option>
-                        <option value="Medium" selected>Medium</option>
-                        <option value="Hard">Hard</option>
-                        <option value="Expert">Expert</option>
-                    </select>
-                    <button id="import-btn">Import</button>
-                </div>
-                <p id="import-status" class="import-status"></p>
+                <label for="import-difficulty">Chart difficulty</label>
+                <select id="import-difficulty">
+                    <option value="Beginner">Beginner</option>
+                    <option value="Easy">Easy</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="Hard">Hard</option>
+                    <option value="Expert">Expert</option>
+                </select>
+                <h3>From your device</h3>
+                <label for="audio-file">Choose an OGG or WAV file</label>
+                <input type="file" id="audio-file" accept=".ogg,.wav,audio/ogg,audio/wav" />
+                <h3>From YouTube</h3>
+                <p class="import-help">Requires the companion server on this device, running at localhost:8765.</p>
+                <label for="youtube-url">YouTube URL</label>
+                <form class="import-row" id="youtube-import-form">
+                    <input type="url" id="youtube-url" placeholder="https://youtube.com/watch?v=…" />
+                    <button id="import-btn" type="submit">Import</button>
+                </form>
+                <p id="import-status" class="import-status" role="status" aria-live="polite"></p>
                 <details>
                     <summary>Imported Songs</summary>
                     <ul id="imported-songs-list"></ul>
                 </details>
             </div>
         `;
-        overlay.appendChild(panel);
 
-        document.getElementById('import-btn').addEventListener('click', () => {
+        document.getElementById('youtube-import-form').addEventListener('submit', event => {
+            event.preventDefault();
             const url = document.getElementById('youtube-url').value.trim();
             const diff = document.getElementById('import-difficulty').value;
             if (url) importSong(url, diff);
-        });
-
-        // Also support Enter key
-        document.getElementById('youtube-url').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') document.getElementById('import-btn').click();
         });
     }
 

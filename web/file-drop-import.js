@@ -17,7 +17,7 @@
             for (let j = i; j < end; j++) sum += data[j] * data[j];
             envelope.push(Math.sqrt(sum / (end - i)));
         }
-        const max = Math.max(...envelope);
+        const max = envelope.reduce((peak, value) => Math.max(peak, value), 0);
         const peaks = [];
         for (let i = 1; i < envelope.length - 1; i++) {
             if (envelope[i] > max * 0.3 && envelope[i] > envelope[i-1] && envelope[i] > envelope[i+1])
@@ -79,6 +79,7 @@
         let audioBuffer;
         try { audioBuffer = await audioCtx.decodeAudioData(arrayBuf.slice(0)); }
         catch(e) { setStatus(`❌ Cannot decode audio: ${e.message}`, true); return; }
+        finally { await audioCtx.close(); }
 
         const bpm = detectBPM(audioBuffer);
         const duration = audioBuffer.duration;
@@ -93,16 +94,35 @@
         }
 
         setStatus(`✅ ${artist} - ${title} (${bpm} BPM) imported. Songs reloaded!`, false);
-        audioCtx.close();
     }
 
     function setupDragDrop() {
+        async function importFile(file) {
+            const dialog = document.getElementById('songs-dialog');
+            if (dialog && !dialog.open) document.getElementById('songs-btn').click();
+            try { await handleFileDrop(file); }
+            catch(err) {
+                const status = document.getElementById('import-status');
+                if (status) {
+                    status.textContent = 'Could not import audio: ' + err.message;
+                    status.className = 'import-status error';
+                }
+            }
+        }
+        const picker = document.getElementById('audio-file');
+        if (picker) picker.addEventListener('change', async () => {
+            const file = picker.files[0];
+            if (!file) return;
+            picker.disabled = true;
+            try { await importFile(file); }
+            finally { picker.disabled = false; picker.value = ''; }
+        });
         const body = document.body;
         ['dragenter','dragover'].forEach(e => body.addEventListener(e, ev => { ev.preventDefault(); }));
         body.addEventListener('drop', e => {
             e.preventDefault();
             const file = e.dataTransfer?.files?.[0];
-            if (file && /\.(ogg|mp3|wav)$/i.test(file.name)) handleFileDrop(file);
+            if (file && /\.(ogg|mp3|wav)$/i.test(file.name)) importFile(file);
         });
     }
 

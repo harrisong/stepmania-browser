@@ -46,7 +46,7 @@ jobs:
       - name: Stage Pages site
         run: |
           mkdir -p site
-          cp web/index.html site/index.html
+          cp web/*.html web/*.css web/*.js site/
           # Release build outputs are named stepmania.{js,wasm,data} at the repo root.
           cp stepmania.js stepmania.wasm stepmania.data site/
 

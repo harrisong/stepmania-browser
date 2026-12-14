@@ -2,145 +2,69 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1020">
     <meta name="description" content="StepMania - Rhythm game running in your browser via WebAssembly">
     <title>StepMania Browser</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div id="container">
-        <div id="loading-screen">
-            <div class="logo">
-                <h1>StepMania</h1>
-                <p class="subtitle">Browser Edition</p>
+    <main id="container">
+        <header class="toolbar">
+            <div class="brand">StepMania <span>Browser Edition</span></div>
+            <div class="toolbar-actions" aria-label="Game settings">
+                <button id="songs-btn" type="button" aria-haspopup="dialog">Songs</button>
+                <button id="touch-toggle" type="button" aria-pressed="false" aria-controls="touch-controls">Touch</button>
+                <button id="fullscreen-btn" type="button" aria-pressed="false">Fullscreen</button>
             </div>
-            <div class="progress-container">
-                <div id="progress-bar"></div>
-            </div>
-            <p id="loading-status">Initializing...</p>
-            <p class="loading-details" id="loading-details">Click anywhere to enable audio after loading.</p>
-        </div>
+        </header>
 
-        <canvas id="canvas" tabindex="1" width="1280" height="720"></canvas>
-
-        <div id="controls-overlay">
-            <div class="control-panel">
-                <h3>Controls</h3>
-                <button id="fullscreen-btn">Fullscreen</button>
-                <div id="info-panel">
-                    <div id="fps-counter">FPS: --</div>
+        <section id="game-viewport" aria-label="StepMania game">
+            <canvas id="canvas" tabindex="0" width="1280" height="720" aria-label="StepMania. Use arrow keys to move, Enter to select, and Escape to go back."></canvas>
+            <div id="loading-screen" role="status" aria-live="polite">
+                <div class="logo">
+                    <h1>StepMania</h1>
+                    <p class="subtitle">Your next stage starts here.</p>
                 </div>
+                <div class="progress-container">
+                    <div id="progress-bar"></div>
+                </div>
+                <p id="loading-status">Loading game…</p>
+                <p class="loading-details" id="loading-details">The first load may take a moment. Tap or press a key to enable audio.</p>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <script>
-        const canvas = document.getElementById('canvas');
-        canvas.width = 1280;
-        canvas.height = 720;
-        canvas.style.width = '1280px';
-        canvas.style.height = '720px';
+        <nav id="touch-controls" aria-label="Touch game controls" hidden>
+            <button class="menu-pad" data-code="Escape" type="button" aria-label="Back (Escape)" disabled>Back <span>Esc</span></button>
+            <p class="touch-hint">Tap to step · hold for long notes</p>
+            <div class="direction-pads" role="group" aria-label="Dance arrows">
+                <button class="direction-pad pad-left" data-code="ArrowLeft" type="button" aria-label="Left arrow" disabled><span aria-hidden="true">←</span></button>
+                <button class="direction-pad pad-down" data-code="ArrowDown" type="button" aria-label="Down arrow" disabled><span aria-hidden="true">↓</span></button>
+                <button class="direction-pad pad-up" data-code="ArrowUp" type="button" aria-label="Up arrow" disabled><span aria-hidden="true">↑</span></button>
+                <button class="direction-pad pad-right" data-code="ArrowRight" type="button" aria-label="Right arrow" disabled><span aria-hidden="true">→</span></button>
+            </div>
+            <button class="menu-pad start-pad" data-code="Enter" type="button" aria-label="Start or select (Enter)" disabled>Start <span>Enter</span></button>
+        </nav>
 
-        var Module = {
-            canvas: canvas,
-            preRun: [function() {
-                if (Module.canvas) {
-                    Module.canvas.width = 1280;
-                    Module.canvas.height = 720;
-                }
-            }]
-        };
+        <footer class="game-footer">
+            <p id="controls-hint">Arrow keys to move · Enter to select · Esc to go back</p>
+            <span id="fps-counter" aria-hidden="true">-- FPS</span>
+        </footer>
 
-        // IDBFS persistence for imported songs
-        window.smSyncFS = function(callback) {
-            if (window.Module && window.Module.FS) {
-                window.Module.FS.syncfs(false, function(err) {
-                    if (err) console.error('[IDBFS] sync error:', err);
-                    if (callback) callback(err);
-                });
-            }
-        };
-    </script>
+        <dialog id="songs-dialog" aria-labelledby="songs-title">
+            <div class="dialog-heading">
+                <h2 id="songs-title">Add your music</h2>
+                <button id="close-songs-btn" type="button" aria-label="Close song import">Close</button>
+            </div>
+            <p class="dialog-description">Import a song and generate a dance chart. You can also drag an audio file onto the page.</p>
+            <div id="youtube-import-panel"></div>
+        </dialog>
+    </main>
+
+    <!-- Register UI keyboard handling before the engine's window-level callbacks. -->
+    <script src="mobile-controls.js"></script>
     <script src="stepmania.js"></script>
-    <script>
-        const statusEl = document.getElementById('loading-status');
-        const detailsEl = document.getElementById('loading-details');
-        const progressBar = document.getElementById('progress-bar');
-        const loadingScreen = document.getElementById('loading-screen');
-
-        let totalDeps = 0;
-
-        const moduleConfig = {
-            canvas: Module.canvas,
-            preRun: Module.preRun,
-
-            print: function(text) { console.log('[StepMania]', text); },
-            printErr: function(text) { console.error('[StepMania]', text); },
-
-            setStatus: function(text) {
-                if (statusEl) statusEl.textContent = text || 'Ready';
-                if (!text && loadingScreen) {
-                    setTimeout(() => { loadingScreen.style.display = 'none'; }, 500);
-                }
-            },
-
-            monitorRunDependencies: function(left) {
-                totalDeps = Math.max(totalDeps, left);
-                if (progressBar && totalDeps > 0) {
-                    const percent = ((totalDeps - left) / totalDeps) * 100;
-                    progressBar.style.width = percent + '%';
-                }
-                moduleConfig.setStatus(left
-                    ? 'Loading (' + (totalDeps - left) + '/' + totalDeps + ')...'
-                    : null);
-            },
-
-            onRuntimeInitialized: function() {
-                // Mount IDBFS for persistent song storage
-                // TEMPORARILY DISABLED for debugging
-                try {
-                    var FS = this.FS || Module.FS;
-                    if (FS) {
-                        try { FS.mkdir('/Songs/YouTube'); } catch(e) {}
-                        // FS.mount(FS.filesystems.IDBFS, {}, '/Songs/YouTube');
-                        // FS.syncfs(true, function(err) {
-                        //     if (err) console.error('[IDBFS] initial load error:', err);
-                        //     else console.log('[IDBFS] Loaded saved songs from IndexedDB');
-                        // });
-                    }
-                } catch(e) { console.warn('[IDBFS] mount failed:', e); }
-                moduleConfig.setStatus('Starting game...');
-            }
-        };
-
-        StepMania(moduleConfig).then(function(instance) {
-            window.Module = instance;
-        }).catch(function(err) {
-            console.error('[Init] Failed to load StepMania:', err);
-            if (statusEl) statusEl.textContent = 'Error: ' + err.message;
-            if (detailsEl) detailsEl.textContent = err.stack || err.toString();
-        });
-
-        document.getElementById('fullscreen-btn').addEventListener('click', function() {
-            if (canvas.requestFullscreen) canvas.requestFullscreen();
-            else if (canvas.webkitRequestFullscreen) canvas.webkitRequestFullscreen();
-        });
-
-        let lastFrame = Date.now();
-        let frameCount = 0;
-        function updateFPS() {
-            frameCount++;
-            const now = Date.now();
-            if (now - lastFrame >= 1000) {
-                const fpsEl = document.getElementById('fps-counter');
-                if (fpsEl) fpsEl.textContent = 'FPS: ' + frameCount;
-                frameCount = 0;
-                lastFrame = now;
-            }
-            requestAnimationFrame(updateFPS);
-        }
-        updateFPS();
-    </script>
+    <script src="game.js"></script>
     <script src="youtube-import.js"></script>
     <script src="file-drop-import.js"></script>
 </body>
