@@ -65,12 +65,6 @@ else()
   set(SM_NAME_RELWITHDEBINFO "stepmania-release-symbols")
 endif()
 
-# Configure generated files here.
-configure_file("${SM_XCODE_DIR}/Info.plist.in.xml"
-               "${SM_XCODE_DIR}/Info.StepMania.plist")
-configure_file("${SM_XCODE_DIR}/plistHelper.in.hpp"
-               "${SM_XCODE_DIR}/plistHelper.hpp")
-
 # TODO: Make this actually be data and not an executable.
 if(APPLE)
   set(MACOSX_BUNDLE_BUNDLE_NAME ${SM_EXE_NAME})
@@ -113,6 +107,7 @@ set_target_properties("${SM_EXE_NAME}"
                                  "${SM_NAME_RELWITHDEBINFO}")
 
 if(EMSCRIPTEN OR EMSCRIPTEN_BUILD)
+  set_property(TARGET "${SM_EXE_NAME}" APPEND PROPERTY LINK_DEPENDS "${PROJECT_SOURCE_DIR}/Themes/_fallback/metrics.ini")
   set_target_properties("${SM_EXE_NAME}" PROPERTIES SUFFIX ".js")
   set_property(TARGET "${SM_EXE_NAME}" APPEND_STRING PROPERTY
                LINK_FLAGS " ${EMSCRIPTEN_LINK_FLAGS_STR}")

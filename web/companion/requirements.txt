@@ -1,4 +1,0 @@
-yt-dlp
-librosa
-numpy
-mutagen

@@ -6,9 +6,19 @@
     const progressBar = document.getElementById('progress-bar');
     const loadingScreen = document.getElementById('loading-screen');
     let totalDeps = 0;
+    const restart = document.getElementById('restart-game');
+    restart.addEventListener('click', () => location.reload());
+    window.addEventListener('stepmania-ended', () => {
+        loadingScreen.hidden = false;
+        statusEl.textContent = 'Game finished';
+        detailsEl.textContent = '';
+        restart.hidden = false;
+        restart.focus();
+    });
 
     function showError(err) {
         loadingScreen.hidden = false;
+        restart.hidden = false;
         statusEl.textContent = 'Unable to start the game';
         detailsEl.textContent = (err.message || String(err)) + ' Try reloading the page.';
         console.error('[Init] Failed to load StepMania:', err);
@@ -45,7 +55,6 @@
 
     StepMania(moduleConfig).then(function(instance) {
         window.Module = instance;
-        try { instance.FS.mkdirTree('/Songs/YouTube'); } catch(e) {}
         progressBar.style.width = '100%';
         loadingScreen.hidden = true;
         window.dispatchEvent(new Event('stepmania-ready'));

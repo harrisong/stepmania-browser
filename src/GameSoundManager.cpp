@@ -394,9 +394,7 @@ static void StartQueuedSounds()
 void GameSoundManager::Flush()
 {
 #ifdef __EMSCRIPTEN__
-	// No music thread in single-threaded browser environment
-	// Sound will play when it's ready, no need to wait
-	return;
+	if( SoundWaiting() ) StartQueuedSounds();
 #else
 	g_Mutex->Lock();
 	g_bFlushing = true;
@@ -518,6 +516,10 @@ float GameSoundManager::GetFrameTimingAdjustment( float fDeltaTime )
 
 void GameSoundManager::Update( float fDeltaTime )
 {
+#ifdef __EMSCRIPTEN__
+	// The browser build has no worker to start menu and transition music.
+	if( SoundWaiting() ) StartQueuedSounds();
+#endif
 	{
 		g_Mutex->Lock();
 		if( g_Playing->m_bApplyMusicRate )

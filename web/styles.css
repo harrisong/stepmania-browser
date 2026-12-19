@@ -191,6 +191,7 @@ dialog::backdrop { background: #030713bd; }
 .import-panel li { margin: 6px 0; }
 
 @media (max-width: 600px) {
+    dialog { max-height: 85dvh; }
     #container { gap: 8px; }
     .brand { font-size: 1.05rem; }
     .brand span { display: block; margin: 2px 0 0; font-size: 0.55rem; }
@@ -200,6 +201,19 @@ dialog::backdrop { background: #030713bd; }
     .direction-pads { gap: 6px; }
     .direction-pad { border-radius: 12px; }
     .game-footer { font-size: 0.65rem; }
+}
+
+/* On wide phones, put controls beside the canvas rather than sacrificing
+   a third of the already short screen to a second row. */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 700px) {
+    #container:has(#touch-controls:not([hidden])) {
+        grid-template-columns: minmax(0, 1fr) clamp(180px, 29vw, 290px);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    #container .toolbar { grid-column: 1 / -1; }
+    #container #touch-controls { grid-template-columns: 1fr 1fr; align-self: center; }
+    #container .direction-pads { grid-area: 2 / 1 / 3 / 3; grid-template-columns: repeat(2, 1fr); }
+    #container .start-pad { grid-column: 2; }
 }
 
 /* Keep the game tall enough in phone landscape; menu keys flank the arrows. */

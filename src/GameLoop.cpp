@@ -487,6 +487,7 @@ static void EmscriptenGameLoopIteration(void* arg)
 
 		// Final cleanup
 		GAMESTATE->SaveLocalData();
+		EM_ASM({ window.dispatchEvent(new Event('stepmania-ended')); });
 		return;
 	}
 

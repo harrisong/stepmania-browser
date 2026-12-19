@@ -1705,6 +1705,10 @@ EMSCRIPTEN_KEEPALIVE int sm_reload_songs()
 {
 	if( SONGMAN == nullptr )
 		return -1;
+	// Reload frees the songs and courses referenced by active game screens.
+	if( !SCREENMAN || !SCREENMAN->GetTopScreen() ) return 1;
+	const RString screen = SCREENMAN->GetTopScreen()->GetName();
+	if( screen != "ScreenTitleMenu" && screen != "ScreenTitleJoin" ) return 1;
 	SONGMAN->Reload( false, nullptr );
 	return 0;
 }

@@ -32,8 +32,7 @@ plumbing needed to run the engine in a single-threaded WebAssembly environment.
 * **Regenerated font atlases.** The bundled font PNGs were re-encoded to a
   format the WebGL texture loader accepts.
 
-The desktop builds (Windows/macOS/Linux) are unchanged and continue to work
-through the upstream CMake paths.
+Emscripten is the only supported build target in this fork.
 
 ## Building for the browser
 
@@ -87,8 +86,13 @@ The game scales to the available viewport in portrait or landscape, keeping its
 * Rotate to landscape for a wider game view. **Fullscreen**, where supported,
   includes both the game and the touch controls.
 * Tap a control after loading to enable audio. Keyboard controls also work.
-* Open **Songs** to select an OGG/WAV file from your device. YouTube import
-  requires the local companion server; the file picker works without it.
+* Open **Songs** to select an audio file your browser can decode, including MP3 or WAV.
+* For YouTube, paste a video link, open the video, then choose **Share video tab**
+  and enable tab audio. Play the track and choose **Finish and import**. The browser
+  records in real time, estimates BPM, and generates a StepMania chart at the
+  selected difficulty. There is no companion server. Tab audio capture requires
+  HTTPS or localhost and browser support (typically desktop Chromium). On phones
+  without tab sharing, use the file picker.
 
 The Pages deployment includes all HTML, CSS, and JavaScript from `web/` alongside
 the generated runtime files.
@@ -107,30 +111,6 @@ keyboard compatibility, and fullscreen. They stub the engine's keyboard listener
 serve a built game as described above to verify actual gameplay and audio.
 
 ---
-
-Below is the upstream StepMania README, unchanged.
-
-StepMania
-=========
-
-StepMania is an advanced cross-platform rhythm game for home and arcade use.
-
-[![Continuous integration](https://github.com/stepmania/stepmania/workflows/Continuous%20integration/badge.svg?branch=5_1-new)](https://github.com/stepmania/stepmania/actions?query=workflow%3A%22Continuous+integration%22+branch%3A5_1-new)
-[![Build Status](https://travis-ci.org/stepmania/stepmania.svg?branch=master)](https://travis-ci.org/stepmania/stepmania)
-[![Build status](https://ci.appveyor.com/api/projects/status/uvoplsnyoats81r2?svg=true)](https://ci.appveyor.com/project/Nickito12/stepmania)
-
-## Installation
-### From Packages
-
-For those that do not wish to compile the game on their own and use a binary right away, be aware of the following issues:
-
-* Windows users are expected to have installed the [Microsoft Visual C++ x86 Redistributable for Visual Studio 2015](http://www.microsoft.com/en-us/download/details.aspx?id=48145) prior to running the game. For those on a 64-bit operating system, grab the x64 redistributable as well. Windows 7 is the minimum supported version.
-* Mac OS X users need to have Mac OS X 10.6.8 or higher to run StepMania.
-* Linux users should receive all they need from the package manager of their choice.
-
-### From Source
-
-StepMania can be compiled using [CMake](http://www.cmake.org/). More information about using CMake can be found in both the `Build` directory and CMake's documentation.
 
 ## Resources
 

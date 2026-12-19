@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
             }
             config.canvas.style.width = '1280px';
             config.canvas.style.height = '720px';
-            return { FS: { mkdirTree() {} } };
+            return { FS: { readdir() { return []; }, mkdir() {} } };
         };`
     }));
     await page.goto('/');
@@ -27,6 +27,53 @@ async function pointer(page, type, code, id) {
         pointerId: id, pointerType: 'touch', bubbles: true
     });
 }
+
+test('quitting the engine presents a usable replay button', async ({ page }) => {
+    await page.evaluate(() => window.dispatchEvent(new Event('stepmania-ended')));
+    await expect(page.getByRole('button', { name: 'Play again' })).toBeFocused();
+    await page.getByRole('button', { name: 'Play again' }).click();
+    await expect(page.locator('#loading-screen')).toBeHidden();
+});
+
+test('a short recording generates no steps after the audio ends', async ({ page }) => {
+    const sm = await page.evaluate(() => window.smGenerateSM('Test', 'Artist', 'song.wav', 120, 0.75, 'Medium'));
+    expect(sm.trim().split('\n').slice(-5)).toEqual(['0100', '0010', '0000', '0000', ';']);
+});
+
+test('a shared tab recording becomes WAV audio and a chart in the song library', async ({ page }) => {
+    // Supply a real audio track in place of the interactive browser picker.
+    await page.evaluate(() => {
+        window.open = () => null;
+        const context = new AudioContext();
+        const tone = context.createOscillator();
+        const output = context.createMediaStreamDestination();
+        tone.connect(output);
+        tone.start();
+        navigator.mediaDevices.getDisplayMedia = async () => {
+            await context.resume();
+            const video = document.getElementById('canvas').captureStream();
+            return new MediaStream([...video.getTracks(), ...output.stream.getTracks()]);
+        };
+        window.importFiles = {};
+        window.Module.FS.writeFile = (path, data) => { window.importFiles[path] = data; };
+        window.Module.ccall = () => 0;
+    });
+    await page.locator('#songs-btn').click();
+    await page.locator('#youtube-url').fill('https://youtu.be/ABCDEFGHIJK');
+    await page.getByRole('button', { name: 'Open video' }).click();
+    await page.getByRole('button', { name: 'Share video tab' }).click();
+    await expect(page.getByRole('button', { name: 'Finish and import' })).toBeEnabled();
+    // Give the encoder a nonempty clip to decode.
+    await page.waitForTimeout(600);
+    await page.getByRole('button', { name: 'Finish and import' }).click();
+    await expect(page.locator('#import-status')).toContainText('Songs reloaded');
+    const files = await page.evaluate(() => {
+        const base = '/Songs/YouTube/YouTube - ABCDEFGHIJK/';
+        return [String.fromCharCode(...window.importFiles[base + 'song.wav'].slice(0, 4)), window.importFiles[base + 'song.sm']];
+    });
+    expect(files[0]).toBe('RIFF');
+    expect(files[1]).toContain('#MUSIC:song.wav;');
+});
 
 test('canvas and controls fit phones, landscape, tablets, and desktop', async ({ page }) => {
     for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [1024, 768], [1440, 900]]) {
@@ -44,7 +91,9 @@ test('canvas and controls fit phones, landscape, tablets, and desktop', async ({
         }
         const canvas = await page.locator('#canvas').boundingBox();
         const pads = await page.locator('#touch-controls').boundingBox();
-        expect(canvas.y + canvas.height).toBeLessThanOrEqual(pads.y);
+        const sideBySide = width >= 700 && height <= 480 && width > height;
+        if (sideBySide) expect(canvas.x + canvas.width).toBeLessThanOrEqual(pads.x);
+        else expect(canvas.y + canvas.height).toBeLessThanOrEqual(pads.y);
         expect(await page.locator('#canvas').evaluate(el => [el.width, el.height])).toEqual([1280, 720]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
@@ -126,9 +175,8 @@ test('Start and Back navigate, while import fields keep their keyboard input', a
     await page.locator('#songs-btn').click();
     await page.locator('#youtube-url').pressSequentially('https://youtube.com/');
     await expect(page.locator('#youtube-url')).toHaveValue('https://youtube.com/');
-    await page.route('http://localhost:8765/health', route => route.fulfill({ status: 503, body: '' }));
     await page.keyboard.press('Enter');
-    await expect(page.locator('#import-status')).toContainText('Companion server not running');
+    await expect(page.locator('#import-status')).toContainText('Enter a YouTube video link');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Escape');
     await expect(page.locator('#songs-dialog')).not.toBeVisible();
